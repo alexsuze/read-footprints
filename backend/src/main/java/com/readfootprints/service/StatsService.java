@@ -40,7 +40,11 @@ public class StatsService {
     public record Summary(long totalBooks, long readBooks, long readThisYear,
                           long totalMinutes, long readingDays, int streakDays,
                           WordPrice wordPrice, Speed speed, Backlog backlog,
-                          List<CategorySpeed> categorySpeeds, WordRich wordRich, List<WordRich> wordRichRanking) {}
+                          List<CategorySpeed> categorySpeeds, WordRich wordRich, List<WordRich> wordRichRanking,
+                          ReadWords readWords) {}
+
+    /** 總閱讀字數：已讀且字數 > 0 的書加總（版式 0 與沒填字數的不算） */
+    public record ReadWords(long words, int books, int booksWithoutWords) {}
 
     /** 分類閱讀速度：看書速度採計的書依分類分組，平均每分鐘字數（各本速度的平均），快到慢 */
     public record CategorySpeed(String name, int books, double avgWpm) {}
@@ -102,7 +106,7 @@ public class StatsService {
         categories.findByUserIdOrderByNameAsc(me.id).forEach(c -> names.put(c.id, c.name));
         return new Summary(books.size(), read, readThisYear, total, days, streak(byDate, today),
                 wordPrice(books), speed, backlog(books), categorySpeeds(books, speed, names),
-                ranking.isEmpty() ? null : ranking.getFirst(), ranking);
+                ranking.isEmpty() ? null : ranking.getFirst(), ranking, readWords(books));
     }
 
     static WordPrice wordPrice(List<Book> books) {
@@ -253,6 +257,21 @@ public class StatsService {
                         .thenComparing(Map.Entry::getKey))
                 .map(e -> new WordRich(e.getKey(), e.getValue()[0], (int) e.getValue()[1]))
                 .toList();
+    }
+
+    static ReadWords readWords(List<Book> books) {
+        long words = 0;
+        int with = 0, without = 0;
+        for (Book b : books) {
+            if (!b.read) continue;
+            if (b.wordCount != null && b.wordCount > 0) {
+                words += b.wordCount;
+                with++;
+            } else {
+                without++;
+            }
+        }
+        return new ReadWords(words, with, without);
     }
 
     static double median(List<Double> values) {

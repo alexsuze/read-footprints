@@ -102,6 +102,7 @@ test('funStats：沒有資料時為 null', () => {
   assert.equal(f.backlog.days, null)
   assert.equal(wan(12345), '1.2 萬字')
   assert.equal(wan(980), '980 字')
+  assert.equal(wan(61234567), '6,123.5 萬字')
 })
 
 test('categoryCompletion：完讀率低到高，未分類最後，閱讀中算未讀', () => {

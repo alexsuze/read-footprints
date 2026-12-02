@@ -215,6 +215,19 @@ class StatsServiceTest {
     }
 
     @Test
+    void readWordsSumsReadBooksWithWords() {
+        var rw = StatsService.readWords(List.of(
+                book("a", null, 100_000, true, null, "2026-01-01"),
+                book("b", null, 50_000, true, null, "2026-02-01"),
+                book("c", null, 0, true, null, "2026-03-01"),        // 版式不算
+                book("d", null, null, true, null, "2026-04-01"),     // 沒字數不算
+                book("e", null, 80_000, false, null, null)));        // 未讀不算
+        assertEquals(150_000, rw.words());
+        assertEquals(2, rw.books());
+        assertEquals(2, rw.booksWithoutWords());
+    }
+
+    @Test
     void medianOfSpeeds() {
         assertEquals(0.0, StatsService.median(List.of()));
         assertEquals(300.0, StatsService.median(List.of(300.0)));

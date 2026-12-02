@@ -8,10 +8,11 @@
     </div>
   </div>
   <div class="row g-3">
-    <div v-for="k in time" :key="k.label" class="col-12 col-md-4">
+    <div v-for="k in time" :key="k.label" class="col-12 col-md-6 col-xl-3">
       <div class="card kpi h-100"><div class="card-body">
         <div class="kpi-label">{{ k.label }}</div>
         <div class="kpi-value small-value rf-serif">{{ k.value }}</div>
+        <div v-if="k.note" class="note">{{ k.note }}</div>
       </div></div>
     </div>
   </div>
@@ -219,8 +220,19 @@ const books = computed(() => [
 const time = computed(() => [
   { label: '總閱讀時數', value: formatMinutes(props.summary.total_minutes) },
   { label: '平均每日閱讀', value: `${(props.summary.reading_days ? props.summary.total_minutes / props.summary.reading_days : 0).toFixed(1)} 分鐘` },
-  { label: '閱讀天數', value: `${props.summary.reading_days.toLocaleString()} 天` }
+  { label: '閱讀天數', value: `${props.summary.reading_days.toLocaleString()} 天` },
+  // 總閱讀字數：已讀且有字數的書加總（2026-12-02 新增）
+  readWordsCard.value
 ])
+const readWordsCard = computed(() => {
+  const rw = props.summary.read_words
+  if (!rw) return { label: '總閱讀字數', value: '—' }
+  return {
+    label: '總閱讀字數',
+    value: rw.words ? wan(rw.words) : '0 字',
+    note: `依 ${rw.books.toLocaleString()} 本計算${rw.books_without_words ? `（另有 ${rw.books_without_words.toLocaleString()} 本沒有字數或是版式）` : ''}`
+  }
+})
 </script>
 
 <style scoped>
