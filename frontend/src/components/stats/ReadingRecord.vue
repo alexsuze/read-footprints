@@ -229,7 +229,7 @@ const readWordsCard = computed(() => {
   if (!rw) return { label: '總閱讀字數', value: '—' }
   return {
     label: '總閱讀字數',
-    value: rw.words ? wan(rw.words) : '0 字',
+    value: `${rw.words.toLocaleString()} 字`, // 顯示完整數字
     note: `依 ${rw.books.toLocaleString()} 本計算${rw.books_without_words ? `（另有 ${rw.books_without_words.toLocaleString()} 本沒有字數或是版式）` : ''}`
   }
 })
