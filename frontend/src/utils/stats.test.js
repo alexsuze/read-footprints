@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { funStats, wan, logMonths, minutesByDay, monthSummary, completedByPeriod, missingLogDates, shiftDate, formatMinutes, milestone, minutesByMonth, minutesByYear, ranking, spending, spendingByPeriod } from './stats.js'
+import { categoryCompletion, funStats, wan, logMonths, minutesByDay, monthSummary, completedByPeriod, missingLogDates, shiftDate, formatMinutes, milestone, minutesByMonth, minutesByYear, ranking, spending, spendingByPeriod } from './stats.js'
 
 const books = [
   { category_name: '小說', publisher: '皇冠', authors: ['東野圭吾'], translators: ['王蘊潔'], price: 300, buy_date: '2024-03-01', read: true, read_date: '2024-05-02' },
@@ -102,4 +102,18 @@ test('funStats：沒有資料時為 null', () => {
   assert.equal(f.backlog.days, null)
   assert.equal(wan(12345), '1.2 萬字')
   assert.equal(wan(980), '980 字')
+})
+
+test('categoryCompletion：完讀率低到高，未分類最後，閱讀中算未讀', () => {
+  const rows = categoryCompletion([
+    { category_name: '小說', read: true }, { category_name: '小說', read: true }, { category_name: '小說', read: false },
+    { category_name: '歷史', read: false, reading: true }, { category_name: '歷史', read: true }, { category_name: '歷史', read: false },
+    { category_name: '歷史', read: false },
+    { category_name: null, read: false },
+    { category_name: '散文', read: true }
+  ])
+  assert.deepEqual(rows.map(r => r.name), ['歷史', '小說', '散文', '未分類'])
+  assert.deepEqual(rows[0], { name: '歷史', total: 4, read: 1, reading: 1, unread: 2, rate: 25 })
+  assert.ok(Math.abs(rows[1].rate - 66.6667) < 1e-3)
+  assert.equal(rows[3].rate, 0)
 })

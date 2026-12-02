@@ -8,11 +8,11 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { init, use } from 'echarts/core'
 import { BarChart, PieChart } from 'echarts/charts'
-import { GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
+import { GridComponent, LegendComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
 // ECharts 外框：跟著容器寬度縮放；資料太多時設 minWidth 讓圖表可以左右捲動
-use([BarChart, PieChart, GridComponent, MarkLineComponent, TooltipComponent, CanvasRenderer])
+use([BarChart, PieChart, GridComponent, LegendComponent, MarkLineComponent, TooltipComponent, CanvasRenderer])
 
 const props = defineProps({
   option: { type: Object, required: true },

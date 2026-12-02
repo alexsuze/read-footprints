@@ -176,3 +176,20 @@ export function funStats (s) {
 
 // 字數，大數字用「萬」：12,345 → 1.2 萬字、980 → 980 字
 export const wan = n => (n >= 10000 ? `${(n / 10000).toFixed(1)} 萬字` : `${Math.round(n).toLocaleString()} 字`)
+
+// 分類完讀率：每個分類的已讀 / 閱讀中 / 未讀本數與完讀率（閱讀中算未讀）
+// 排序：完讀率低到高，同完讀率本數多的在前；未分類固定排最後
+export function categoryCompletion (books) {
+  const map = new Map()
+  for (const b of books) {
+    const name = b.category_name || '未分類'
+    const c = map.get(name) || { name, total: 0, read: 0, reading: 0, unread: 0 }
+    c.total++
+    if (b.read) c.read++
+    else if (b.reading) c.reading++
+    else c.unread++
+    map.set(name, c)
+  }
+  const rows = [...map.values()].map(c => ({ ...c, rate: c.read * 100 / c.total }))
+  return rows.sort((a, b) => (a.name === '未分類') - (b.name === '未分類') || a.rate - b.rate || b.total - a.total)
+}
