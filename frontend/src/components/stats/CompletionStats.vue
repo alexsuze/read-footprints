@@ -27,7 +27,7 @@
     </div>
     <div class="col-lg-5">
       <section class="card h-100"><div class="card-body">
-        <h2 class="h6 mb-2">分類完讀率<span class="text-secondary small fw-normal ms-2">低到高，共 {{ rates.length }} 類</span></h2>
+        <h2 class="h6 mb-2">分類完讀率<span class="text-secondary small fw-normal ms-2">低到高（0% 與 100% 排後面），共 {{ rates.length }} 類</span></h2>
         <div class="table-wrap">
           <table class="table table-sm mb-0">
             <thead><tr><th>分類</th><th class="text-end">已讀 / 總數</th><th class="text-end">閱讀中</th><th class="text-end">完讀率</th></tr></thead>
@@ -76,7 +76,7 @@ const option = computed(() => barOption({
 // 分類完讀率（2026-12-02 新增）：每個分類一條橫條，依已讀 / 閱讀中 / 未讀疊色
 const rates = computed(() => categoryCompletion(props.books))
 const rateOption = computed(() => {
-  const rows = [...rates.value].reverse() // ECharts 橫條由下往上畫，反過來讓完讀率最低的在最上面
+  const rows = [...rates.value].reverse() // ECharts 橫條由下往上畫，反過來讓順序跟表格一樣（第一個在最上面）
   const ink = '#6F6A60'
   const series = [
     { name: '已讀', key: 'read', color: '#7A8C5C' },

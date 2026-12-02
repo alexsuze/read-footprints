@@ -180,7 +180,8 @@ export const wan = n => (n >= 10000
   : `${Math.round(n).toLocaleString()} 字`)
 
 // 分類完讀率：每個分類的已讀 / 閱讀中 / 未讀本數與完讀率（閱讀中算未讀）
-// 排序：完讀率低到高，同完讀率本數多的在前；未分類固定排最後
+// 排序（2026-12-02 改）：介於 0%～100% 的照完讀率低到高；0% 與 100% 放後面（0% 在前）；未分類固定排最後。
+// 同完讀率本數多的在前
 export function categoryCompletion (books) {
   const map = new Map()
   for (const b of books) {
@@ -193,5 +194,6 @@ export function categoryCompletion (books) {
     map.set(name, c)
   }
   const rows = [...map.values()].map(c => ({ ...c, rate: c.read * 100 / c.total }))
-  return rows.sort((a, b) => (a.name === '未分類') - (b.name === '未分類') || a.rate - b.rate || b.total - a.total)
+  const group = r => (r.name === '未分類' ? 2 : r.rate === 0 || r.rate === 100 ? 1 : 0)
+  return rows.sort((a, b) => group(a) - group(b) || a.rate - b.rate || b.total - a.total)
 }

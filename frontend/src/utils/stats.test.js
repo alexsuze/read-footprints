@@ -118,3 +118,12 @@ test('categoryCompletion：完讀率低到高，未分類最後，閱讀中算�
   assert.ok(Math.abs(rows[1].rate - 66.6667) < 1e-3)
   assert.equal(rows[3].rate, 0)
 })
+
+test('categoryCompletion：0% 與 100% 放在中間比例之後，未分類最後', () => {
+  const mk = (name, total, read) => Array.from({ length: total }, (_, i) => ({ category_name: name, read: i < read }))
+  const rows = categoryCompletion([
+    ...mk('全讀完', 3, 3), ...mk('一本沒讀', 2, 0), ...mk('一半', 4, 2), ...mk('大部分', 4, 3),
+    ...mk('全讀完大類', 10, 10), ...mk(null, 2, 1), ...mk('少數', 5, 1)
+  ])
+  assert.deepEqual(rows.map(r => r.name), ['少數', '一半', '大部分', '一本沒讀', '全讀完大類', '全讀完', '未分類'])
+})
