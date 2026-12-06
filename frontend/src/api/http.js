@@ -19,8 +19,9 @@ http.interceptors.request.use(config => {
 http.interceptors.response.use(null, (e) => {
   const isLogin = e.config?.url === '/auth/google'
   if (e.response?.status === 401 && !isLogin) {
+    // 同時好幾支請求都回 401 時只提示一次：第一支清掉登入狀態，後面的就不再跳提示
+    if (authToken()) toast(e.response.data?.detail || '請重新登入', 'warning')
     clearSession()
-    toast(e.response.data?.detail || '請重新登入', 'warning')
     window.location.hash = '#/login'
   } else if (!isLogin && !e.config?.silent) { // silent：背景讀取失敗不打擾
     toast(e.response?.data?.detail || e.message, 'danger')
