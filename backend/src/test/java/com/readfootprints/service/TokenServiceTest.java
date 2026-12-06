@@ -39,4 +39,13 @@ class TokenServiceTest {
     void secretTooShort() {
         assertThrows(IllegalStateException.class, () -> service("short"));
     }
+
+    @Test
+    void renewOnlyWhenLessThan15DaysLeft() {
+        assertEquals(false, tokens.shouldRenew(tokens.issue("u1")), "剛發的 30 天");
+        assertEquals(false, tokens.shouldRenew(tokens.issue("u1", Instant.now().plus(java.time.Duration.ofDays(16)))));
+        assertEquals(true, tokens.shouldRenew(tokens.issue("u1", Instant.now().plus(java.time.Duration.ofDays(14)))));
+        assertEquals(false, tokens.shouldRenew(tokens.issue("u1", Instant.now().minusSeconds(60))), "已過期不續");
+        assertEquals(false, tokens.shouldRenew("garbage"));
+    }
 }

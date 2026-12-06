@@ -20,6 +20,8 @@ import java.util.Base64;
 public class TokenService {
 
     static final Duration TTL = Duration.ofDays(30);
+    /** 剩不到這麼久就換新的（有在用的人不會被登出） */
+    static final Duration RENEW_BEFORE = Duration.ofDays(15);
     private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder B64D = Base64.getUrlDecoder();
 
@@ -43,6 +45,14 @@ public class TokenService {
     String issue(String userId, Instant expiresAt) {
         String payload = userId + ":" + expiresAt.getEpochSecond();
         return B64.encodeToString(payload.getBytes(StandardCharsets.UTF_8)) + "." + B64.encodeToString(sign(payload));
+    }
+
+    /** 有效且剩不到 RENEW_BEFORE 才需要換新；無效的通行證一律 false（交給 AuthFilter 擋） */
+    public boolean shouldRenew(String token) {
+        if (verify(token) == null) return false;
+        String payload = new String(B64D.decode(token.split("\\.")[0]), StandardCharsets.UTF_8);
+        long exp = Long.parseLong(payload.substring(payload.lastIndexOf(':') + 1));
+        return Instant.ofEpochSecond(exp).isBefore(Instant.now().plus(RENEW_BEFORE));
     }
 
     /** @return 使用者 id；簽章不符、格式錯誤或已過期回傳 null */

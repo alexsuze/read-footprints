@@ -45,6 +45,7 @@ const menu = [
 onMounted(() => {
   auth.loadPending().catch(() => {})
   auth.refreshUser().catch(() => {}) // 在別台裝置改過的設定（例如報表欄位）也帶過來
+  auth.renewToken().catch(() => {})
 })
 </script>
 

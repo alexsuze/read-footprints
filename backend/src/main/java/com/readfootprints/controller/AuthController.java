@@ -2,6 +2,7 @@ package com.readfootprints.controller;
 
 import com.readfootprints.config.AuthFilter;
 import com.readfootprints.model.User;
+import com.readfootprints.service.TokenService;
 import com.readfootprints.service.UserService;
 import com.readfootprints.service.UserService.LoginResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,9 +25,25 @@ import java.util.Map;
 public class AuthController {
 
     private final UserService service;
+    private final TokenService tokens;
 
-    public AuthController(UserService service) {
+    public AuthController(UserService service, TokenService tokens) {
         this.service = service;
+        this.tokens = tokens;
+    }
+
+    public record Renewed(String token) {}
+
+    /**
+     * 自動延長登入（2026-12-06）：前端每次打開網站呼叫一次。
+     * 通行證剩不到 15 天就發一張新的 30 天通行證，否則 token 為 null（照用舊的）。
+     * 能走到這裡代表 AuthFilter 已確認通行證有效、帳號使用中。
+     */
+    @PostMapping("/renew")
+    public Renewed renew(@RequestAttribute(AuthFilter.USER) User user,
+                         @RequestHeader("Authorization") String authorization) {
+        String current = authorization.substring("Bearer ".length());
+        return new Renewed(tokens.shouldRenew(current) ? tokens.issue(user.id) : null);
     }
 
     /** body：{ credential: Google 回傳的身分憑證 } */

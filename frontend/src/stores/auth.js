@@ -34,6 +34,11 @@ export const useAuthStore = defineStore('auth', {
       const { data } = await http.get('/auth/me', { silent: true })
       this.setUser(data)
     },
+    // 自動延長登入：通行證剩不到 15 天時後端會發新的，有在用就不會被登出
+    async renewToken () {
+      const { data } = await http.post('/auth/renew', null, { silent: true })
+      if (data.token) saveSession(data.token, this.user)
+    },
     async loadPending () {
       if (!this.isAdmin) return
       const { data } = await http.get('/admin/users', { silent: true })
