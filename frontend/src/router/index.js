@@ -10,6 +10,7 @@ const routes = [
     children: [
       { path: '', name: 'overview', component: () => import('../views/OverviewPage.vue') },
       { path: 'library', name: 'library', component: () => import('../views/LibraryPage.vue') },
+      { path: 'wishlist', name: 'wishlist', component: () => import('../views/WishlistPage.vue') },
       { path: 'activities', name: 'activities', component: () => import('../views/ActivityPage.vue') },
       { path: 'stats', name: 'stats', component: () => import('../views/StatsPage.vue') },
       { path: 'settings', name: 'settings', component: () => import('../views/SettingsPage.vue') }

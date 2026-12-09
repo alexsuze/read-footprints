@@ -38,6 +38,7 @@ const open = ref(false)
 const menu = [
   { name: 'overview', label: '總覽', icon: 'bi-house-door' },
   { name: 'library', label: '圖書館', icon: 'bi-bookshelf' },
+  { name: 'wishlist', label: '願望清單', icon: 'bi-bookmark-heart' },
   { name: 'activities', label: '活動紀錄', icon: 'bi-calendar3' },
   { name: 'stats', label: '閱讀統計', icon: 'bi-bar-chart-line' },
   { name: 'settings', label: '設定', icon: 'bi-gear' }
