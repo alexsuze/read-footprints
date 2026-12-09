@@ -39,6 +39,8 @@ public class Wish {
     /** 由書封算出的主色，清單卡片的色塊用 */
     @Field("spine_color")
     public String spineColor;
+    /** 清單用的小縮圖（寬 120px JPEG data URL）；null = 還沒產生，"" = 讀不了的格式 */
+    public String thumb;
     @Field("created_at")
     public Instant createdAt;
 

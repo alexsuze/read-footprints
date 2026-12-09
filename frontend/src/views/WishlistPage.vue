@@ -19,7 +19,9 @@
     <div v-for="w in shown" :key="w.id" class="col-12 col-lg-6">
       <section class="card h-100 wish">
         <div class="card-body d-flex gap-3">
-          <span class="swatch rf-serif" :style="{ backgroundColor: spineColor(w), color: spineInk(spineColor(w)) }" aria-hidden="true">{{ w.title.slice(0, 1) }}</span>
+          <!-- 有書封顯示縮圖，沒有（或讀不了的格式）才用書名色塊 -->
+          <img v-if="w.thumb" :src="w.thumb" alt="" class="swatch cover" loading="lazy">
+          <span v-else class="swatch rf-serif" :style="{ backgroundColor: spineColor(w), color: spineInk(spineColor(w)) }" aria-hidden="true">{{ w.title.slice(0, 1) }}</span>
           <div class="flex-grow-1 min-w-0">
             <div class="d-flex align-items-start gap-2">
               <h2 class="h6 mb-1 title">{{ w.title }}</h2>
@@ -136,7 +138,8 @@ onMounted(async () => {
 
 <style scoped>
 .search { max-width: 320px; }
-.swatch { flex: none; width: 48px; height: 68px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 1px 2px 4px rgba(43, 42, 40, .25); }
+.swatch { flex: none; width: 52px; height: 74px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 1px 2px 4px rgba(43, 42, 40, .25); }
+.swatch.cover { object-fit: cover; background: var(--rf-paper-2); }
 .min-w-0 { min-width: 0; }
 .title { font-family: var(--rf-serif); font-size: 16px; }
 .price { font-family: var(--rf-serif); color: var(--rf-wood); }

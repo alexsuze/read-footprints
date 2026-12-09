@@ -59,7 +59,15 @@ public class WishService {
     public List<Wish> list(User me) {
         Map<String, String> names = categoryNames(me.id);
         List<Wish> list = wishes.findByUserIdOrderByCreatedAtDesc(me.id);
-        list.forEach(w -> w.categoryName = names.get(w.categoryId));
+        for (Wish w : list) {
+            w.categoryName = names.get(w.categoryId);
+            // 縮圖功能之前就存在的願望：第一次列出時補做縮圖
+            if (w.thumb == null) {
+                String cover = covers.findById(w.id).map(c -> c.data).orElse(null);
+                w.thumb = cover == null ? "" : Thumbnail.of(cover);
+                wishes.save(w);
+            }
+        }
         return list;
     }
 
@@ -157,6 +165,7 @@ public class WishService {
         if (cover.isEmpty()) covers.deleteById(w.id);
         else covers.save(new WishCover(w.id, cover));
         w.spineColor = SpineColor.of(cover);
+        w.thumb = cover.isEmpty() ? "" : Thumbnail.of(cover);
         wishes.save(w);
     }
 
