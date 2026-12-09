@@ -49,6 +49,11 @@ public class Book {
     /** 書脊底色 #RRGGBB，由書封算出；空值時前端用書名雜湊配色 */
     @Field("spine_color")
     public String spineColor;
+    /**
+     * 圖書館網格模式的小縮圖（寬 120px JPEG data URL，2026-12-09）；null = 還沒產生，"" = 沒書封或讀不了。
+     * 只有列表 API 帶 thumbs=true 才會回傳，統計、匯出等大量查詢不帶
+     */
+    public String thumb;
     @Field("legacy_id")
     public Integer legacyId; // 1.0 的 id，匯入時用；匯入功能已移除，舊資料保留
     @Field("created_at")

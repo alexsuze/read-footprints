@@ -37,6 +37,10 @@
     <BookShelf :books="books" :per-row="perRow" :empty-text="emptyText" @select="opened = $event" />
     <PageNav v-if="pages > 1" :page="page" :pages="pages" unit="架" @go="go" />
   </section>
+  <section v-else-if="view === 'grid'">
+    <BookGrid :books="books" :empty-text="emptyText" @select="opened = $event" />
+    <PageNav v-if="pages > 1" class="mt-3" :page="page" :pages="pages" @go="go" />
+  </section>
   <section v-else class="card">
     <div class="card-body">
       <BookTable :books="books" :columns="columns" :sort="sort" :order="order" :empty-text="emptyText" @select="opened = $event" @sort="sortBy" />
@@ -56,6 +60,7 @@ import http from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import BookForm from '../components/BookForm.vue'
 import BookShelf from '../components/BookShelf.vue'
+import BookGrid from '../components/BookGrid.vue'
 import BookTable from '../components/BookTable.vue'
 import { resolveColumns } from '../utils/columns'
 import OpenBook from '../components/OpenBook.vue'
@@ -78,7 +83,11 @@ const MOBILE = window.matchMedia('(max-width: 767.98px)').matches
 const WIDE = window.matchMedia('(min-width: 1400px)').matches
 const PER_ROW = MOBILE ? 5 : WIDE ? 20 : 10
 const PER_SHELF = PER_ROW * 2 // 上下兩座：手機 10、桌機 20、寬螢幕 40；列表模式每頁一樣多
-const VIEWS = [{ value: 'shelf', label: '書架', icon: 'bi-bookshelf' }, { value: 'list', label: '列表', icon: 'bi-list-ul' }]
+const VIEWS = [
+  { value: 'shelf', label: '書架', icon: 'bi-bookshelf' },
+  { value: 'list', label: '列表', icon: 'bi-list-ul' },
+  { value: 'grid', label: '網格', icon: 'bi-grid-3x2-gap' }
+]
 const VIEW_KEY = 'rf.libraryView'
 const PRIVATE_SORTS = ['price', 'reading_since'] // 看管理員書架時不能用
 
@@ -90,12 +99,17 @@ const columns = computed(() => resolveColumns(auth.user?.list_columns ?? null, i
 const view = ref(readView())
 
 function readView () {
-  try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'shelf' } catch { return 'shelf' }
+  try {
+    const v = localStorage.getItem(VIEW_KEY)
+    return VIEWS.some(x => x.value === v) ? v : 'shelf'
+  } catch { return 'shelf' }
 }
 
 function setView (value) {
+  const needThumbs = value === 'grid' && books.value.some(b => b.thumb == null)
   view.value = value
   try { localStorage.setItem(VIEW_KEY, value) } catch { /* 無法儲存就算了 */ }
+  if (needThumbs) load() // 網格要書封縮圖，切過去時重抓這一頁
 }
 const books = ref([])
 const total = ref(0)
@@ -124,7 +138,9 @@ const sortOptions = computed(() => SORTS.filter(s => isMine.value || !PRIVATE_SO
 const query = () => ({ shelf: shelf.value, keyword: keyword.value, read: read.value, sort: sort.value, order: order.value })
 
 async function load () {
-  const { data } = await http.get('/books', { params: { ...query(), page: page.value, size: PER_SHELF } })
+  // 網格模式才帶書封縮圖（thumbs=true），書架與列表不用
+  const params = { ...query(), page: page.value, size: PER_SHELF, ...(view.value === 'grid' ? { thumbs: true } : {}) }
+  const { data } = await http.get('/books', { params })
   books.value = data.items
   total.value = data.total
   readCount.value = data.read_count

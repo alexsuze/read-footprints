@@ -38,8 +38,9 @@ public class BookController {
                          @RequestParam(defaultValue = "buy_date") String sort,
                          @RequestParam(defaultValue = "desc") String order,
                          @RequestParam(defaultValue = "1") int page,
-                         @RequestParam(defaultValue = "20") int size) {
-        return service.list(me, shelf, keyword, read, sort, order, page, size);
+                         @RequestParam(defaultValue = "20") int size,
+                         @RequestParam(defaultValue = "false") boolean thumbs) {
+        return service.list(me, shelf, keyword, read, sort, order, page, size, thumbs);
     }
 
     @GetMapping("/{id}")

@@ -38,6 +38,8 @@ import static org.springframework.data.mongodb.core.query.Criteria.where;
 public class BookService {
 
     public static final int MAX_SIZE = 5000;
+    /** 一次最多帶幾本的縮圖（網格一頁最多 40 本），避免有人用 size=5000 一次抓全部縮圖 */
+    static final int MAX_THUMBS = 100;
     private static final int MAX_COVER = 1_000_000; // 前端壓到 500KB，Base64 後約 680KB
     private static final Map<String, String> SORTS = Map.of(
             "title", "title", "author", "authors", "publisher", "publisher",
@@ -76,6 +78,12 @@ public class BookService {
     /** shelf：mine / admin。read：all / read / unread / reading。page 從 1 開始。閱讀中只有書主看得到 */
     public BookPage list(User me, String shelf, String keyword, String read, String sort, String order,
                          int page, int size) {
+        return list(me, shelf, keyword, read, sort, order, page, size, false);
+    }
+
+    /** thumbs：網格模式要書封縮圖；還沒做過縮圖的書當場補做並存起來（翻到哪頁補哪頁） */
+    public BookPage list(User me, String shelf, String keyword, String read, String sort, String order,
+                         int page, int size, boolean thumbs) {
         int pageNo = Math.max(page, 1);
         int pageSize = Math.clamp(size, 1, MAX_SIZE);
         String owner = ownerOf(me, shelf);
@@ -104,8 +112,12 @@ public class BookService {
         if (field == null) field = "buyDate";
         Sort.Direction direction = "asc".equals(order) ? Sort.Direction.ASC : Sort.Direction.DESC;
 
-        List<Book> items = mongo.find(new Query(filtered)
-                .with(PageRequest.of(pageNo - 1, pageSize, Sort.by(direction, field).and(Sort.by("id")))), Book.class);
+        Query query = new Query(filtered)
+                .with(PageRequest.of(pageNo - 1, pageSize, Sort.by(direction, field).and(Sort.by("id"))));
+        boolean withThumbs = thumbs && pageSize <= MAX_THUMBS;
+        if (!withThumbs) query.fields().exclude("thumb");
+        List<Book> items = mongo.find(query, Book.class);
+        if (withThumbs) fillThumbs(items);
         items.forEach(b -> prepare(b, names, isOwner));
         attachLoans(me, items);
         return new BookPage(items, mongo.count(new Query(filtered), Book.class),
@@ -182,10 +194,26 @@ public class BookService {
     }
 
     /** cover：null 不變、空字串移除、其他為新書封。 */
+    /** 補做縮圖：一次撈這頁缺縮圖的書封，做完只更新 thumb 欄位 */
+    private void fillThumbs(List<Book> items) {
+        List<String> missing = items.stream().filter(b -> b.thumb == null).map(b -> b.id).toList();
+        if (missing.isEmpty()) return;
+        Map<String, String> data = covers.findAllById(missing).stream()
+                .collect(Collectors.toMap(c -> c.id, c -> c.data));
+        for (Book b : items) {
+            if (b.thumb != null) continue;
+            String cover = data.get(b.id);
+            b.thumb = cover == null ? "" : Thumbnail.of(cover);
+            mongo.updateFirst(new Query(where("id").is(b.id)),
+                    new org.springframework.data.mongodb.core.query.Update().set("thumb", b.thumb), Book.class);
+        }
+    }
+
     private void saveCover(Book b, String cover) {
         if (cover == null) return;
         if (cover.isEmpty()) covers.deleteById(b.id);
         else covers.save(new BookCover(b.id, cover));
+        b.thumb = cover.isEmpty() ? "" : Thumbnail.of(cover);
         b.spineColor = SpineColor.of(cover);
         books.save(b);
     }
