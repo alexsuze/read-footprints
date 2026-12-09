@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bookState, clampPage, readingDay, wordCountText } from './book.js'
+import { bookState, clampPage, normalizeDate, readingDay, wordCountText } from './book.js'
 
 test('bookState', () => {
   assert.equal(bookState({ read: true, reading: false }), 'read')
@@ -30,4 +30,22 @@ test('wordCountText：空白 / 0 版式 / 千分位', () => {
   assert.equal(wordCountText(0), '版式')
   assert.equal(wordCountText(123456), '123,456')
   assert.equal(wordCountText(123456, ' 字'), '123,456 字')
+})
+
+test('normalizeDate：各種寫法轉成 yyyy-MM-dd', () => {
+  assert.equal(normalizeDate('2026/12/21'), '2026-12-21')
+  assert.equal(normalizeDate('2026.1.5'), '2026-01-05')
+  assert.equal(normalizeDate(' 2026 12 21 '), '2026-12-21')
+  assert.equal(normalizeDate('2026年12月21日'), '2026-12-21')
+  assert.equal(normalizeDate('20261221'), '2026-12-21')
+  assert.equal(normalizeDate('2026-12-21'), '2026-12-21')
+  assert.equal(normalizeDate('2026/3'), '2026-03')
+  assert.equal(normalizeDate('2026年3月'), '2026-03')
+  assert.equal(normalizeDate('2026'), '2026')
+  assert.equal(normalizeDate(''), '')
+  // 看不懂或不存在的日期原樣保留
+  assert.equal(normalizeDate('2026/2/30'), '2026/2/30')
+  assert.equal(normalizeDate('2026/13/1'), '2026/13/1')
+  assert.equal(normalizeDate('民國115年'), '民國115年')
+  assert.equal(normalizeDate('26/12/21'), '26/12/21')
 })

@@ -32,14 +32,12 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="bf-publish-date">出版日期</label>
-                <input id="bf-publish-date" v-model="form.publish_date" class="form-control" placeholder="yyyy-MM-dd">
+                <input id="bf-publish-date" v-model="form.publish_date" class="form-control" placeholder="yyyy-MM-dd" aria-describedby="bf-publish-date-help" @blur="form.publish_date = normalizeDate(form.publish_date)">
+                <div id="bf-publish-date-help" class="form-text">輸入 2026/12/21 等寫法會自動轉成 2026-12-21</div>
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="bf-category">分類</label>
-                <select id="bf-category" v-model="form.category_id" class="form-select">
-                  <option value="">未分類</option>
-                  <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-                </select>
+                <SearchSelect id="bf-category" v-model="form.category_id" :options="categoryOptions" />
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="bf-words">字數</label>
@@ -98,7 +96,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import http from '../api/http'
 import { toast } from './AppToast.vue'
-import { bookState, STATE_LABELS } from '../utils/book'
+import { bookState, normalizeDate, STATE_LABELS } from '../utils/book'
+import SearchSelect from './SearchSelect.vue'
 import { compressImage } from '../utils/image'
 
 // 新增 / 維護書籍（規劃書 4.3）。book 為 null 時是新增
@@ -121,6 +120,7 @@ const heading = computed(() => {
   if (isWish) return b ? '編輯願望' : '新增願望'
   return b ? '維護書籍' : '新增書籍'
 })
+const categoryOptions = computed(() => [{ value: '', label: '未分類' }, ...props.categories.map(c => ({ value: c.id, label: c.name }))])
 const wishPriceText = b?.price != null ? `$${b.price.toLocaleString()}` : '沒有填'
 const form = reactive({
   title: b?.title ?? '',
@@ -180,6 +180,7 @@ async function confirmDuplicates () {
 }
 
 async function save () {
+  form.publish_date = normalizeDate(form.publish_date) // 直接按 Enter 送出時也整理一次
   if (!(await confirmDuplicates())) return
   const body = {
     ...form,
