@@ -1,11 +1,9 @@
 package com.readfootprints.service;
 
 import com.readfootprints.model.Book;
-import com.readfootprints.model.Category;
 import com.readfootprints.model.User;
 import com.readfootprints.model.Wish;
 import com.readfootprints.model.WishCover;
-import com.readfootprints.repository.CategoryRepository;
 import com.readfootprints.repository.WishCoverRepository;
 import com.readfootprints.repository.WishRepository;
 import com.readfootprints.service.BookService.BookForm;
@@ -19,7 +17,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
@@ -34,11 +31,11 @@ public class WishService {
 
     private final WishRepository wishes;
     private final WishCoverRepository covers;
-    private final CategoryRepository categories;
+    private final CategoryService categories;
     private final BookService books;
     private final MongoTemplate mongo;
 
-    public WishService(WishRepository wishes, WishCoverRepository covers, CategoryRepository categories,
+    public WishService(WishRepository wishes, WishCoverRepository covers, CategoryService categories,
                        BookService books, MongoTemplate mongo) {
         this.wishes = wishes;
         this.covers = covers;
@@ -179,7 +176,7 @@ public class WishService {
             if (f.cover().length() > MAX_COVER) throw badRequest("書封太大");
         }
         if (f.categoryId() != null && !f.categoryId().isBlank()
-                && categories.findById(f.categoryId()).filter(c -> me.id.equals(c.userId)).isEmpty()) {
+                && !categories.usable(me, f.categoryId())) {
             throw badRequest("找不到此分類");
         }
     }
@@ -190,8 +187,7 @@ public class WishService {
     }
 
     private Map<String, String> categoryNames(String owner) {
-        return categories.findByUserIdOrderByNameAsc(owner).stream()
-                .collect(Collectors.toMap(c -> c.id, (Category c) -> c.name));
+        return categories.names(owner);
     }
 
     private static List<String> clean(List<String> names) {

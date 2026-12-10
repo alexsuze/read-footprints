@@ -37,7 +37,7 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="bf-category">分類</label>
-                <SearchSelect id="bf-category" v-model="form.category_id" :options="categoryOptions" />
+                <SearchSelect id="bf-category" v-model="form.category_id" :options="categoryOptions" :create-label="auth.isAdmin ? '新增分類' : '找不到？申請新分類'" @create="createCategory" />
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="bf-words">字數</label>
@@ -82,13 +82,14 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button v-if="book && !isPurchase" type="button" class="btn btn-outline-danger me-auto" :disabled="saving" @click="remove">刪除</button>
+            <button v-if="book && !isPurchase && !isCopy" type="button" class="btn btn-outline-danger me-auto" :disabled="saving" @click="remove">刪除</button>
             <button type="button" class="btn btn-outline-primary" @click="$emit('close')">取消</button>
-            <button type="submit" class="btn btn-primary" :disabled="saving">{{ isPurchase ? '加入書庫' : '儲存' }}</button>
+            <button type="submit" class="btn btn-primary" :disabled="saving">{{ isPurchase ? '加入書庫' : isCopy ? '加入我的書庫' : '儲存' }}</button>
           </div>
         </form>
       </div>
     </div>
+    <CategoryRequestDialog v-if="requesting !== null" :initial-name="requesting" @close="requesting = null" @sent="requesting = null" />
   </Teleport>
 </template>
 
@@ -98,6 +99,8 @@ import http from '../api/http'
 import { toast } from './AppToast.vue'
 import { bookState, normalizeDate, STATE_LABELS } from '../utils/book'
 import SearchSelect from './SearchSelect.vue'
+import CategoryRequestDialog from './CategoryRequestDialog.vue'
+import { useAuthStore } from '../stores/auth'
 import { compressImage } from '../utils/image'
 
 // 新增 / 維護書籍（規劃書 4.3）。book 為 null 時是新增
@@ -105,18 +108,25 @@ import { compressImage } from '../utils/image'
 // - book：書籍（預設）
 // - wish：新增 / 編輯願望，沒有閱讀狀態與購買日期，存到 /wishes；存檔前檢查書庫與願望有沒有同一本
 // - purchase：願望「買到了」，book 傳願望，帶入它的資料與書封，購買日期預設今天、價格可改，存成書並刪掉願望
+// - copy（2026-12-10）：加入我的書庫，book 傳管理員書架的書，帶入書目資料、分類與書封（不帶閱讀狀態與購買資料），存成自己的新書
 const props = defineProps({
   book: { type: Object, default: null },
   categories: { type: Array, default: () => [] },
   mode: { type: String, default: 'book' }
 })
-const emit = defineEmits(['close', 'saved'])
+// categories-changed：管理員在分類下拉直接新增了分類，請頁面重抓分類
+const emit = defineEmits(['close', 'saved', 'categories-changed'])
 
 const b = props.book
 const isWish = props.mode === 'wish'
 const isPurchase = props.mode === 'purchase'
+const isCopy = props.mode === 'copy'
+const auth = useAuthStore()
+// 不是自己的書（加入我的書庫）時，購買、閱讀相關欄位不帶過來
+const mine = b && !isCopy ? b : null
 const heading = computed(() => {
   if (isPurchase) return '買到了：加入書庫'
+  if (isCopy) return '加入我的書庫'
   if (isWish) return b ? '編輯願望' : '新增願望'
   return b ? '維護書籍' : '新增書籍'
 })
@@ -129,17 +139,18 @@ const form = reactive({
   translators: (b?.translators ?? []).join(', '),
   publisher: b?.publisher ?? '',
   publish_date: b?.publish_date ?? '',
-  category_id: b?.category_id ?? '',
+  // 加入我的書庫：管理員那本的分類是共用分類才帶過來
+  category_id: (isCopy && !props.categories.some(c => c.id === b.category_id) ? '' : b?.category_id) ?? '',
   word_count: b?.word_count ?? '',
-  read_date: b?.read_date ?? '',
-  reading_since: b?.reading_since ?? '',
-  price: b?.price ?? '',
-  buy_date: isPurchase ? new Date().toLocaleDateString('sv') : b?.buy_date ?? '',
-  buy_url: b?.buy_url ?? ''
+  read_date: mine?.read_date ?? '',
+  reading_since: mine?.reading_since ?? '',
+  price: mine?.price ?? '',
+  buy_date: isPurchase ? new Date().toLocaleDateString('sv') : mine?.buy_date ?? '',
+  buy_url: mine?.buy_url ?? ''
 })
 // 未讀 → 閱讀中（開書）→ 已讀；切回未讀 = 放棄，清掉開書日期
 const today = new Date().toLocaleDateString('sv')
-const state = ref(b && !isPurchase ? bookState(b) : 'unread')
+const state = ref(mine && !isPurchase ? bookState(mine) : 'unread')
 watch(state, s => {
   if (s === 'reading' && !form.reading_since) form.reading_since = today
   if (s === 'read' && !form.read_date) form.read_date = today
@@ -179,6 +190,19 @@ async function confirmDuplicates () {
   return !lines.length || window.confirm(`${lines.join('\n')}\n\n仍要${isPurchase ? '加入書庫' : '儲存'}嗎？`)
 }
 
+// 分類下拉找不到時：管理員直接新增並選用；一般使用者開申請視窗（申請不綁書，這本先存未分類）
+const requesting = ref(null)
+async function createCategory (name) {
+  if (!auth.isAdmin) {
+    requesting.value = name
+    return
+  }
+  const { data } = await http.post('/categories', { name })
+  toast(`已新增分類「${data.name}」`)
+  emit('categories-changed')
+  form.category_id = data.id
+}
+
 async function save () {
   form.publish_date = normalizeDate(form.publish_date) // 直接按 Enter 送出時也整理一次
   if (!(await confirmDuplicates())) return
@@ -199,6 +223,9 @@ async function save () {
     if (isPurchase) {
       await http.post(`/wishes/${b.id}/purchase`, body)
       toast(`《${form.title}》已加入書庫`)
+    } else if (isCopy) {
+      await http.post('/books', body)
+      toast(`《${form.title}》已加入我的書庫`)
     } else if (isWish) {
       if (b) await http.put(`/wishes/${b.id}`, body)
       else await http.post('/wishes', body)
@@ -231,6 +258,8 @@ onMounted(async () => {
   // 願望與買到了都讀願望的書封；買到了沒換書封時後端會沿用
   const { data } = await http.get(isWish || isPurchase ? `/wishes/${b.id}` : `/books/${b.id}`, { silent: true })
   if (!coverChanged) cover.value = data.cover || ''
+  // 加入我的書庫：書封要跟著存一份到自己的書
+  if (isCopy && cover.value) coverChanged = true
 })
 </script>
 

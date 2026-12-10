@@ -18,7 +18,7 @@
             <div v-if="c.key === 'title'" class="d-flex align-items-center gap-2">
               <span class="swatch" :style="{ backgroundColor: spineColor(b) }" aria-hidden="true"></span>
               <div class="min-w-0">
-                <div class="title">{{ b.title }}</div>
+                <div class="title">{{ b.title }}<span v-if="b.owned" class="pill pill-owned ms-2">已擁有</span></div>
                 <!-- 手機沒有作者欄，放在書名下面 -->
                 <div v-if="compact && b.authors?.length" class="small text-secondary">{{ b.authors.join('、') }}</div>
               </div>

@@ -3,7 +3,6 @@ package com.readfootprints.service;
 import com.readfootprints.model.Book;
 import com.readfootprints.model.ReadingLog;
 import com.readfootprints.model.User;
-import com.readfootprints.repository.CategoryRepository;
 import com.readfootprints.repository.ReadingLogRepository;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -29,9 +28,9 @@ public class StatsService {
 
     private final MongoTemplate mongo;
     private final ReadingLogRepository logs;
-    private final CategoryRepository categories;
+    private final CategoryService categories;
 
-    public StatsService(MongoTemplate mongo, ReadingLogRepository logs, CategoryRepository categories) {
+    public StatsService(MongoTemplate mongo, ReadingLogRepository logs, CategoryService categories) {
         this.mongo = mongo;
         this.logs = logs;
         this.categories = categories;
@@ -102,8 +101,7 @@ public class StatsService {
         }
         Speed speed = speed(books, byDate, today);
         List<WordRich> ranking = wordRichRanking(books);
-        Map<String, String> names = new HashMap<>();
-        categories.findByUserIdOrderByNameAsc(me.id).forEach(c -> names.put(c.id, c.name));
+        Map<String, String> names = categories.names(me.id);
         return new Summary(books.size(), read, readThisYear, total, days, streak(byDate, today),
                 wordPrice(books), speed, backlog(books), categorySpeeds(books, speed, names),
                 ranking.isEmpty() ? null : ranking.getFirst(), ranking, readWords(books));

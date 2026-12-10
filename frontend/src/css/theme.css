@@ -65,6 +65,7 @@ h1, h2, h3, .rf-serif { font-family: var(--rf-serif); letter-spacing: 1px; }
 .pill-state-reading { background: #F1E3C8; color: var(--rf-wood-2); }
 .pill-state-unread { background: var(--rf-paper-2); color: var(--rf-ink-2); }
 /* 借閱狀態 */
+.pill-owned { background: #DCE6EA; color: #3F6475; } /* 看管理員書架：自己也有這本 */
 .pill-loan, .pill-lent { background: #EED9D3; color: #8E3B2F; }
 .pill-requested { background: #F1E3C8; color: var(--rf-wood); }
 .pill-returned { background: var(--rf-paper-2); color: var(--rf-ink-2); }

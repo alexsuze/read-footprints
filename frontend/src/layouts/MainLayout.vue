@@ -12,7 +12,7 @@
         <li v-for="m in menu" :key="m.name" class="nav-item">
           <router-link :to="{ name: m.name }" class="nav-link d-flex align-items-center gap-2" exact-active-class="on">
             <i class="bi" :class="m.icon"></i>{{ m.label }}
-            <span v-if="m.name === 'settings' && auth.pendingCount" class="badge rounded-pill text-bg-danger ms-auto">{{ auth.pendingCount }}</span>
+            <span v-if="m.name === 'settings' && auth.settingsBadge" class="badge rounded-pill text-bg-danger ms-auto">{{ auth.settingsBadge }}</span>
           </router-link>
         </li>
       </ul>

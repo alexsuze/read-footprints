@@ -62,9 +62,12 @@ public class Book {
     /** 只有單本 API 會帶，存在 book_covers */
     @Transient
     public String cover;
-    /** 查詢時由分類表帶入；看管理員書架的人讀不到對方分類 */
+    /** 查詢時由分類表帶入（2026-12-10 起分類共用，看管理員書架也看得到） */
     @Transient
     public String categoryName;
+    /** 看管理員書架時：自己的書庫有沒有同一本（書名或 ISBN 相同，規則同願望清單重複檢查）。看自己書架時為 null */
+    @Transient
+    public Boolean owned;
     /** 進行中的借閱（申請中 / 借出中），沒有則為 null。書架掛「借出」標籤、攤開頁按鈕用 */
     @Transient
     public LoanBrief loan;

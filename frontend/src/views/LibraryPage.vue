@@ -49,8 +49,8 @@
     </div>
   </section>
 
-  <OpenBook v-if="opened" :book="opened" @close="opened = null" @edit="fromOpen" />
-  <BookForm v-if="formOpen" :book="editing" :categories="categories" @close="formOpen = false" @saved="onSaved" />
+  <OpenBook v-if="opened" :book="opened" @close="opened = null" @edit="fromOpen" @copy="copyFromOpen" />
+  <BookForm v-if="formOpen" :book="editing" :categories="categories" :mode="formMode" @close="formOpen = false" @saved="onSaved" @categories-changed="loadCategories" />
 </template>
 
 <script setup>
@@ -124,6 +124,7 @@ const categories = ref([])
 const opened = ref(null)
 const formOpen = ref(false)
 const editing = ref(null)
+const formMode = ref('book')
 const exporting = ref(false)
 
 const isMine = computed(() => shelf.value === 'mine')
@@ -176,14 +177,25 @@ function setShelf (value) {
   search()
 }
 
-function openForm (book) {
+function openForm (book, mode = 'book') {
   editing.value = book
+  formMode.value = mode
   formOpen.value = true
 }
 
 function fromOpen (book) {
   opened.value = null
   openForm(book)
+}
+
+// 加入我的書庫（2026-12-10）：帶管理員那本的資料開新增表單，存成自己的書
+function copyFromOpen (book) {
+  opened.value = null
+  openForm(book, 'copy')
+}
+
+async function loadCategories () {
+  categories.value = (await http.get('/categories', { silent: true })).data
 }
 
 function onSaved () {
@@ -208,7 +220,7 @@ async function exportCsv () {
 
 onMounted(async () => {
   await load()
-  categories.value = (await http.get('/categories', { silent: true })).data
+  await loadCategories()
 })
 </script>
 

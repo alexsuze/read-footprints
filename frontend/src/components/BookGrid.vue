@@ -8,6 +8,7 @@
           <div class="d-flex gap-1 mb-2">
             <span class="pill" :class="`pill-state-${bookState(b)}`">{{ STATE_LABELS[bookState(b)] }}</span>
             <span v-if="b.loan?.status === 'lent'" class="pill pill-lent">借出</span>
+            <span v-if="b.owned" class="pill pill-owned">已擁有</span>
           </div>
           <div class="d-flex gap-3">
             <img v-if="b.thumb" :src="b.thumb" alt="" class="cover" loading="lazy">

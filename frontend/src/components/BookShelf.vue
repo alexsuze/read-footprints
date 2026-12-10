@@ -42,12 +42,13 @@ const props = defineProps({
 })
 defineEmits(['select'])
 
-// 書脊上方的標籤，由上往下疊：借出、閱讀中（只有書主會拿到 reading）、完讀
+// 書脊上方的標籤，由上往下疊：借出、閱讀中（只有書主會拿到 reading）、完讀、已擁有（看管理員書架時）
 function tags (book) {
   const list = []
   if (book.loan?.status === 'lent') list.push({ text: '借出', cls: 'lent' })
   if (book.reading) list.push({ text: '閱讀中', cls: 'reading' })
   if (book.read) list.push({ text: '完讀', cls: 'done' })
+  if (book.owned) list.push({ text: '已擁有', cls: 'owned' })
   return list
 }
 
@@ -169,6 +170,7 @@ const rows = computed(() => {
 .spine-tag + .spine-tag { border-radius: 0; }
 .spine-tag.lent { background: #8E3B2F; z-index: 1; }
 .spine-tag.reading { background: var(--rf-wood); letter-spacing: 0; }
+.spine-tag.owned { background: #3F6475; letter-spacing: 0; }
 .spine-caption { position: absolute; left: 50%; top: calc(100% + 16px); transform: translateX(-50%); font-size: 11px; color: var(--rf-ink-2); white-space: nowrap; }
 
 

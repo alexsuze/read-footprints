@@ -20,6 +20,7 @@
             <dd>
               <span class="pill" :class="`pill-state-${state}`">{{ stateText }}</span>
               <span v-if="isOwner && book.reading_since" class="small text-secondary ms-2">{{ book.reading_since }} 開書</span>
+              <span v-if="book.owned" class="pill pill-owned ms-2">已擁有</span>
             </dd>
             <dt>購買連結</dt>
             <dd class="text-truncate">
@@ -53,6 +54,7 @@
             </template>
             <LoanButtons :book="book" @changed="$emit('changed', $event)" />
             <button v-if="isOwner && !readonly" type="button" class="btn btn-primary" @click="$emit('edit', book)">維護</button>
+            <button v-if="book.owned === false && !readonly" type="button" class="btn btn-primary text-nowrap" @click="$emit('copy', book)"><i class="bi bi-plus-lg me-1"></i>加入我的書庫</button>
           </div>
         </div>
         <div class="fold"></div>
@@ -76,7 +78,8 @@ const props = defineProps({
   book: { type: Object, required: true },
   readonly: { type: Boolean, default: false } // 總覽只有詳情，沒有維護
 })
-const emit = defineEmits(['close', 'edit', 'changed'])
+// copy（2026-12-10）：看管理員書架、自己還沒有這本時，帶這本的資料開新增表單
+const emit = defineEmits(['close', 'edit', 'changed', 'copy'])
 
 const auth = useAuthStore()
 const dialog = ref(null)

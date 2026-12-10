@@ -34,7 +34,10 @@
         @mousedown.prevent="choose(o)"
         @mouseenter="active = i"
       >{{ o.label }}<i v-if="o.value === modelValue" class="bi bi-check2 float-end"></i></li>
-      <li v-if="!filtered.length" class="list-group-item text-secondary small">找不到「{{ query.trim() }}」</li>
+      <li v-if="!filtered.length && !canCreate" class="list-group-item text-secondary small">找不到「{{ query.trim() }}」</li>
+      <li v-if="canCreate" class="list-group-item list-group-item-action small create" role="option" :aria-selected="false" @mousedown.prevent="create">
+        <i class="bi bi-plus-lg me-1"></i>{{ createLabel }}「{{ query.trim() }}」
+      </li>
     </ul>
   </div>
 </template>
@@ -47,9 +50,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 const props = defineProps({
   id: { type: String, required: true },
   modelValue: { type: [String, Number], default: '' },
-  options: { type: Array, required: true }
+  options: { type: Array, required: true },
+  // 有值時，打的字沒有完全相同的選項，清單最下面會出現「{createLabel}「打的字」」，點了發出 create（2026-12-10 分類申請）
+  createLabel: { type: String, default: '' }
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'create'])
 
 const root = ref(null)
 const input = ref(null)
@@ -64,6 +69,18 @@ const filtered = computed(() => {
   if (!q || query.value === selectedLabel.value) return props.options
   return props.options.filter(o => o.label.toLowerCase().includes(q))
 })
+
+const canCreate = computed(() => {
+  const q = query.value.trim()
+  if (!props.createLabel || !q || query.value === selectedLabel.value) return false
+  return !props.options.some(o => o.label.toLowerCase() === q.toLowerCase())
+})
+
+function create () {
+  const q = query.value.trim()
+  close()
+  emit('create', q)
+}
 
 // 不在打字時，輸入框顯示目前選的名稱
 function showSelected () {
@@ -121,5 +138,6 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocClick))
 .options { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 2px); max-height: 240px; overflow-y: auto; }
 .options .list-group-item { cursor: pointer; padding: 6px 12px; background: #FFFDF8; border-color: var(--rf-line); color: var(--rf-ink); }
 .options .list-group-item.active { background: var(--rf-paper-2); color: var(--rf-ink); border-color: var(--rf-line); }
+.options .list-group-item.create { color: var(--rf-wood); }
 .options .list-group-item.chosen { color: var(--rf-wood); font-weight: 500; }
 </style>

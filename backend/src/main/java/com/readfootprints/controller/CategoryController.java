@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
-/** 分類 API，body：{ name }。 */
+/** 分類 API，body：{ name }。2026-12-10 起共用一套，新增 / 改名 / 刪除 / 轉換只有管理員能用。 */
 @RestController
 @RequestMapping("/api/categories")
 public class CategoryController {
@@ -45,6 +45,22 @@ public class CategoryController {
     public Category rename(@RequestAttribute(AuthFilter.USER) User me, @PathVariable String id,
                            @RequestBody Map<String, String> body) {
         return service.rename(me, id, body.get("name"));
+    }
+
+    @GetMapping("/{id}/usage")
+    public CategoryService.Usage usage(@RequestAttribute(AuthFilter.USER) User me, @PathVariable String id) {
+        return service.usage(me, id);
+    }
+
+    /** 分類轉換預覽：每個舊分類會怎麼處理 */
+    @GetMapping("/migration")
+    public List<CategoryService.PlanItem> migrationPlan(@RequestAttribute(AuthFilter.USER) User me) {
+        return service.migrationPlan(me);
+    }
+
+    @PostMapping("/migration")
+    public CategoryService.MigrationResult migrate(@RequestAttribute(AuthFilter.USER) User me) {
+        return service.migrate(me);
     }
 
     @DeleteMapping("/{id}")

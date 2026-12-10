@@ -6,11 +6,14 @@ import { authToken, clearSession, loadSession, saveSession } from '../services/s
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: loadSession().user || null,
-    pendingCount: 0 // 管理員用：待核准人數（側邊欄徽章）
+    pendingCount: 0, // 管理員用：待核准人數
+    categoryPendingCount: 0 // 管理員用：待審核分類申請數（2026-12-10）
   }),
   getters: {
     loggedIn: () => !!authToken(),
-    isAdmin: (s) => !!s.user?.admin
+    isAdmin: (s) => !!s.user?.admin,
+    // 側邊欄「設定」徽章：待核准使用者 + 待審核分類申請
+    settingsBadge: (s) => s.pendingCount + s.categoryPendingCount
   },
   actions: {
     // 待核准 / 停用時後端回 403，錯誤往外丟給登入頁顯示
@@ -41,8 +44,12 @@ export const useAuthStore = defineStore('auth', {
     },
     async loadPending () {
       if (!this.isAdmin) return
-      const { data } = await http.get('/admin/users', { silent: true })
-      this.pendingCount = data.filter(u => u.status === 'pending').length
+      const [users, requests] = await Promise.all([
+        http.get('/admin/users', { silent: true }),
+        http.get('/category-requests/pending', { silent: true })
+      ])
+      this.pendingCount = users.data.filter(u => u.status === 'pending').length
+      this.categoryPendingCount = requests.data.length
     }
   }
 })

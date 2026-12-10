@@ -2,12 +2,10 @@ package com.readfootprints.service;
 
 import com.readfootprints.model.Book;
 import com.readfootprints.model.BookCover;
-import com.readfootprints.model.Category;
 import com.readfootprints.model.Loan;
 import com.readfootprints.model.User;
 import com.readfootprints.repository.BookCoverRepository;
 import com.readfootprints.repository.BookRepository;
-import com.readfootprints.repository.CategoryRepository;
 import com.readfootprints.repository.LoanRepository;
 import com.readfootprints.repository.UserRepository;
 import org.springframework.data.domain.PageRequest;
@@ -48,13 +46,13 @@ public class BookService {
 
     private final BookRepository books;
     private final BookCoverRepository covers;
-    private final CategoryRepository categories;
+    private final CategoryService categories;
     private final MongoTemplate mongo;
     private final UserService users;
     private final LoanRepository loans;
     private final UserRepository userRepo;
 
-    public BookService(BookRepository books, BookCoverRepository covers, CategoryRepository categories,
+    public BookService(BookRepository books, BookCoverRepository covers, CategoryService categories,
                        MongoTemplate mongo, UserService users, LoanRepository loans, UserRepository userRepo) {
         this.loans = loans;
         this.userRepo = userRepo;
@@ -120,6 +118,7 @@ public class BookService {
         if (withThumbs) fillThumbs(items);
         items.forEach(b -> prepare(b, names, isOwner));
         attachLoans(me, items);
+        if (!isOwner) markOwned(me, items);
         return new BookPage(items, mongo.count(new Query(filtered), Book.class),
                 mongo.count(new Query(and(base, where("read").is(true))), Book.class), pageNo, pageSize);
     }
@@ -131,6 +130,7 @@ public class BookService {
         if (!isOwner && (admin == null || !b.userId.equals(admin.id))) throw notFound();
         prepare(b, categoryNames(b.userId), isOwner);
         attachLoans(me, List.of(b));
+        if (!isOwner) markOwned(me, List.of(b));
         b.cover = covers.findById(id).map(c -> c.data).orElse(null);
         return b;
     }
@@ -252,7 +252,7 @@ public class BookService {
             if (f.cover().length() > MAX_COVER) throw badRequest("書封太大");
         }
         if (f.categoryId() != null && !f.categoryId().isBlank()
-                && categories.findById(f.categoryId()).filter(c -> me.id.equals(c.userId)).isEmpty()) {
+                && !categories.usable(me, f.categoryId())) {
             throw badRequest("找不到此分類");
         }
     }
@@ -267,9 +267,9 @@ public class BookService {
         return admin == null ? null : admin.id;
     }
 
+    /** 共用分類 + 書主還沒轉換的舊分類（2026-12-10 起看管理員書架也看得到分類） */
     private Map<String, String> categoryNames(String owner) {
-        return categories.findByUserIdOrderByNameAsc(owner).stream()
-                .collect(Collectors.toMap(c -> c.id, (Category c) -> c.name));
+        return categories.names(owner);
     }
 
     private static void prepare(Book b, Map<String, String> names, boolean isOwner) {
@@ -279,6 +279,23 @@ public class BookService {
             b.buyDate = null;
             b.reading = false;
             b.readingSince = null;
+        }
+    }
+
+    /** 2026-12-10：看管理員書架時標出自己已經有的書（書名不分大小寫、ISBN 忽略 - 與空白） */
+    private void markOwned(User me, List<Book> list) {
+        if (list.isEmpty()) return;
+        Query q = new Query(where("userId").is(me.id));
+        q.fields().include("title", "isbn");
+        java.util.Set<String> titles = new java.util.HashSet<>(), isbns = new java.util.HashSet<>();
+        for (Book mine : mongo.find(q, Book.class)) {
+            titles.add(WishService.normTitle(mine.title));
+            String i = WishService.normIsbn(mine.isbn);
+            if (!i.isEmpty()) isbns.add(i);
+        }
+        for (Book b : list) {
+            String i = WishService.normIsbn(b.isbn);
+            b.owned = titles.contains(WishService.normTitle(b.title)) || (!i.isEmpty() && isbns.contains(i));
         }
     }
 

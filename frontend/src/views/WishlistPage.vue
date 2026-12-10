@@ -43,7 +43,7 @@
     </div>
   </div>
 
-  <BookForm v-if="formOpen" :book="editing" :categories="categories" :mode="formMode" @close="formOpen = false" @saved="onSaved" />
+  <BookForm v-if="formOpen" :book="editing" :categories="categories" :mode="formMode" @close="formOpen = false" @saved="onSaved" @categories-changed="loadCategories" />
 </template>
 
 <script setup>
@@ -130,9 +130,13 @@ async function remove (w) {
   load()
 }
 
-onMounted(async () => {
-  load()
+async function loadCategories () {
   categories.value = (await http.get('/categories')).data
+}
+
+onMounted(() => {
+  load()
+  loadCategories()
 })
 </script>
 
